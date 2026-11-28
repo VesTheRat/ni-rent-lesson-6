@@ -70,5 +70,28 @@ class Manager:
                 total_due_pln=apartment_settlement.total_due_pln / len(tenants_in_apartment)
             )
         for tenant in tenants_in_apartment ] 
-    
-    
+   
+
+    def get_debtors(self, apartment_key: str, month: int, year: int) -> List[Tenant] | None:
+        if month < 1 or month > 12:
+            raise ValueError("Month must be between 1 and 12")
+        if apartment_key not in self.apartments:
+            return None
+
+        debtors: List[Tenant] = []
+        for tenant_key, tenant in self.tenants.items():
+            if tenant.apartment != apartment_key:
+                continue
+
+            paid_total = sum(
+                transfer.amount_pln
+                for transfer in self.transfers
+                if transfer.settlement_year == year
+                and transfer.settlement_month == month
+                and transfer.tenant in (tenant_key, tenant.name)
+            )
+
+            if paid_total < tenant.rent_pln:
+                debtors.append(tenant)
+
+        return debtors
